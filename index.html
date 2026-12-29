@@ -8,95 +8,209 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{
-    --bg:#f4f6f8; --card:#fff; --ink:#1c2733; --muted:#63707c; --line:#dde4ea;
-    --accent:#0b6e4f; --accent-dark:#095c42; --warn:#b45309; --danger:#b42318;
-    --info:#175cd3; --chip:#eef2f5; --radius:12px;
+    --bg:#eef3f1; --card:#ffffff; --ink:#14231d; --muted:#5d6f67; --line:#dfe8e3;
+    --accent:#0b6e4f; --accent-dark:#084f39; --accent-soft:#e3f2ec;
+    --warn:#b45309; --warn-bg:#fef3e2; --danger:#b42318; --danger-bg:#fdecea;
+    --info:#175cd3; --info-bg:#e0ebff; --ok:#067647; --ok-bg:#e6f4ea;
+    --chip:#eef2f5; --radius:16px;
+    --shadow:0 1px 2px rgba(16,42,32,.05),0 8px 24px -12px rgba(16,42,32,.18);
+    --shadow-lg:0 2px 4px rgba(16,42,32,.06),0 18px 40px -16px rgba(16,42,32,.28);
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  header{background:var(--accent);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-  header h1{font-size:20px;margin:0}
-  header .who{font-size:13px;opacity:.92}
-  main{max-width:1180px;margin:0 auto;padding:18px 14px 60px}
-  nav.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
-  nav.tabs button{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:999px;cursor:pointer;font-size:14px}
-  nav.tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
-  .card h2{margin:0 0 12px;font-size:17px}
-  .card h3{margin:14px 0 8px;font-size:15px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    background:linear-gradient(180deg,#e7f0ec 0,#eef3f1 220px,var(--bg) 100%);
+    color:var(--ink);-webkit-font-smoothing:antialiased}
+  header{position:sticky;top:0;z-index:20;color:#fff;padding:14px 22px;
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+    background:linear-gradient(120deg,#0a5c42,#0b6e4f 55%,#0e8560);
+    box-shadow:0 6px 20px -8px rgba(8,79,57,.55)}
+  .brand{display:flex;align-items:center;gap:13px}
+  .brand-mark{width:42px;height:42px;border-radius:12px;flex:0 0 auto;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+    display:flex;align-items:center;justify-content:center;font-size:21px}
+  header h1{font-size:20px;margin:0;letter-spacing:.2px;line-height:1.15}
+  header .subtitle{font-size:12.5px;opacity:.85;margin-top:2px}
+  header .who{font-size:13px;font-weight:600;background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.3);padding:6px 13px;border-radius:999px}
+  main{max-width:1220px;margin:0 auto;padding:20px 16px 64px}
+  nav.tabs{position:sticky;top:70px;z-index:15;display:flex;flex-wrap:wrap;gap:8px;
+    margin:4px 0 18px;padding:8px;background:rgba(255,255,255,.88);
+    backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
+  nav.tabs button{border:1px solid transparent;background:transparent;padding:9px 18px;
+    border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);
+    transition:all .15s ease}
+  nav.tabs button:hover{color:var(--accent-dark);background:var(--accent-soft)}
+  nav.tabs button.active{background:linear-gradient(120deg,#0a5c42,#0e8560);color:#fff;
+    box-shadow:0 4px 12px -4px rgba(8,79,57,.6)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 14px;font-size:18px;letter-spacing:.1px}
+  .card h3{margin:18px 0 9px;font-size:15px}
+  .toolbar{padding:14px 20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:14px}
   .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-  label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
-  textarea{min-height:74px;resize:vertical}
-  .field{margin-bottom:10px}
-  button.btn{background:var(--accent);color:#fff;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:14px}
-  button.btn:hover{background:var(--accent-dark)}
-  button.btn.secondary{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
-  button.btn.danger{background:#fff;color:var(--danger);border:1px solid var(--danger)}
-  button.btn.small{padding:6px 12px;font-size:13px}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);
+    margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+  input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);
+    border-radius:10px;font-size:14.5px;background:#fbfdfc;color:var(--ink);
+    transition:border-color .15s ease,box-shadow .15s ease}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(11,110,79,.16);background:#fff}
+  input:disabled,select:disabled,textarea:disabled{background:var(--chip);color:var(--muted)}
+  textarea{min-height:78px;resize:vertical}
+  .field{margin-bottom:12px}
+  button.btn{background:linear-gradient(120deg,#0a5c42,#0e8560);color:#fff;border:none;
+    padding:11px 20px;border-radius:10px;cursor:pointer;font-size:14.5px;font-weight:600;
+    box-shadow:0 4px 14px -5px rgba(8,79,57,.65);transition:all .15s ease}
+  button.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  button.btn:active{transform:translateY(0)}
+  button.btn.secondary{background:#fff;color:var(--accent-dark);border:1.5px solid var(--line);box-shadow:none}
+  button.btn.secondary:hover{border-color:var(--accent);background:var(--accent-soft)}
+  button.btn.danger{background:#fff;color:var(--danger);border:1.5px solid #f0b8b2;box-shadow:none}
+  button.btn.danger:hover{background:var(--danger-bg)}
+  button.btn.small{padding:7px 14px;font-size:13px}
+  button.btn:disabled{opacity:.55;cursor:wait;transform:none}
   .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
   .row>*{flex:0 1 auto}
-  .muted{color:var(--muted);font-size:13px}
-  .alert{border-radius:8px;padding:11px 14px;margin-bottom:14px;font-size:14px}
-  .alert.warn{background:#fef3e2;border:1px solid #f5d9ae;color:#7a4a08}
-  .alert.error{background:#fdecea;border:1px solid #f5c6c0;color:var(--danger)}
-  .alert.ok{background:#e6f4ea;border:1px solid #b7dfc2;color:#14532d}
-  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;background:var(--chip)}
+  .muted{color:var(--muted);font-size:13.5px;line-height:1.55}
+  .alert{border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:14px;font-weight:500}
+  .alert.warn{background:var(--warn-bg);border:1px solid #f5d9ae;color:#7a4a08}
+  .alert.error{background:var(--danger-bg);border:1px solid #f5c6c0;color:var(--danger)}
+  .alert.ok{background:var(--ok-bg);border:1px solid #b7dfc2;color:#14532d}
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;
+    font-size:12px;font-weight:700;background:var(--chip);color:#475467;white-space:nowrap}
+  .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.75}
   .badge.en_attente{background:#eef2f5;color:#475467}
-  .badge.en_cours{background:#e0ebff;color:var(--info)}
-  .badge.bloque{background:#fdecea;color:var(--danger)}
-  .badge.termine{background:#e6f4ea;color:#14532d}
-  .record{border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:9px;background:#fcfdfe}
-  .record .title{font-weight:600;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .record .meta{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
-  .record .actions{margin-top:8px;display:flex;gap:8px}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
-  th{color:var(--muted);font-weight:600}
-  .kpi-num{font-size:22px;font-weight:700}
+  .badge.en_cours{background:var(--info-bg);color:var(--info)}
+  .badge.bloque{background:var(--danger-bg);color:var(--danger)}
+  .badge.termine{background:var(--ok-bg);color:var(--ok)}
+  .badge.count{background:var(--accent-soft);color:var(--accent-dark)}
+  .badge.count::before{display:none}
+  .record{border:1px solid var(--line);border-left:4px solid #cbd8d1;border-radius:12px;
+    padding:13px 16px;margin-bottom:10px;background:#fcfefd;transition:box-shadow .15s ease}
+  .record:hover{box-shadow:var(--shadow)}
+  .record.is-termine{border-left-color:var(--ok)}
+  .record.is-en_cours{border-left-color:var(--info)}
+  .record.is-bloque{border-left-color:var(--danger);background:#fff8f7}
+  .record.has-alert{border-color:#f0c9a8;border-left-color:var(--warn);background:#fffbf4}
+  .record .title{font-weight:700;font-size:14.5px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .record .meta{font-size:13.5px;color:var(--muted);margin-top:5px;line-height:1.6}
+  .record .meta .alert-txt{color:var(--danger);font-weight:700}
+  .record .meta .warn-txt{color:var(--warn);font-weight:700}
+  .record .actions{margin-top:10px;display:flex;gap:8px}
+  .alert-txt{color:var(--danger);font-weight:700}
+  .warn-txt{color:var(--warn);font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  tbody tr:hover,tr:hover td{background:#f6faf8}
+  td b{font-size:14.5px}
   .hidden{display:none!important}
-  .login-wrap{max-width:420px;margin:8vh auto;padding:0 14px}
   .shift-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-  .alerts li{margin-bottom:4px}
-  @media (max-width:640px){header h1{font-size:17px}.kpi-num{font-size:19px}}
+  .shift-head h2{margin-bottom:6px}
+  .alerts{margin:8px 0;padding:10px 14px 10px 32px;background:var(--warn-bg);
+    border:1px solid #f5d9ae;border-radius:12px;color:#7a4a08;font-size:14px;font-weight:600}
+  .alerts li{margin-bottom:3px}
+  /* ----- Cartes KPI bien visibles en haut ----- */
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));
+    gap:14px;margin-bottom:16px}
+  .kpi-card{background:linear-gradient(160deg,#ffffff,#f2f8f5);border:1px solid var(--line);
+    border-top:4px solid var(--accent);border-radius:var(--radius);padding:16px 18px 14px;
+    box-shadow:var(--shadow)}
+  .kpi-card .kpi-label{font-size:11.5px;font-weight:800;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.7px;line-height:1.35;min-height:31px}
+  .kpi-card .kpi-num{font-size:34px;font-weight:800;line-height:1.1;margin:4px 0 3px;
+    color:var(--accent-dark);font-variant-numeric:tabular-nums}
+  .kpi-card .kpi-num .unit{font-size:15px;font-weight:700;color:var(--muted)}
+  .kpi-card .kpi-sub{font-size:12.5px;color:var(--muted);line-height:1.45;font-weight:500}
+  .kpi-card.alert-card{border-top-color:var(--danger);
+    background:linear-gradient(160deg,#fff7f6,#fdecea)}
+  .kpi-card.alert-card .kpi-num{color:var(--danger)}
+  .kpi-card.alert-card .kpi-sub{color:#8a2a20;font-weight:600}
+  .kpi-card.warn-card{border-top-color:var(--warn);
+    background:linear-gradient(160deg,#fffaf2,#fef3e2)}
+  .kpi-card.warn-card .kpi-num{color:var(--warn)}
+  .kpi-card.warn-card .kpi-sub{color:#7a4a08;font-weight:600}
+  .day-title{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between;margin:2px 2px 12px}
+  .day-title h2{margin:0;font-size:21px}
+  .day-title .muted{font-weight:600}
+  /* ----- Connexion ----- */
+  .login-wrap{max-width:440px;margin:7vh auto;padding:0 16px}
+  .login-card{padding:0;overflow:hidden;box-shadow:var(--shadow-lg)}
+  .login-hero{background:linear-gradient(120deg,#0a5c42,#0e8560);color:#fff;
+    padding:26px 28px 22px;text-align:center}
+  .login-hero .brand-mark{margin:0 auto 12px;width:54px;height:54px;font-size:27px;border-radius:15px}
+  .login-hero h2{margin:0;font-size:23px}
+  .login-hero p{margin:6px 0 0;font-size:13.5px;opacity:.88}
+  .login-body{padding:24px 28px 28px}
+  .login-body .btn{width:100%;padding:13px;font-size:15.5px}
+  a{color:var(--accent);font-weight:600}
+  @media (max-width:700px){
+    header{padding:12px 16px} header h1{font-size:17px} header .subtitle{display:none}
+    nav.tabs{top:66px;border-radius:18px;padding:6px}
+    nav.tabs button{padding:8px 13px;font-size:13px}
+    main{padding:14px 10px 48px} .card{padding:16px 14px}
+    .kpi-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+    .kpi-card{padding:13px 14px 11px} .kpi-card .kpi-num{font-size:27px}
+    .kpi-card .kpi-label{min-height:0}
+    table{font-size:12.5px} th,td{padding:7px 6px}
+  }
 </style>
 </head>
 <body>
 
 <!-- ===================== Écran de connexion ===================== -->
 <div id="loginView" class="login-wrap hidden">
-  <div class="card">
-    <h2>Passation des shifts</h2>
-    <p class="muted">Connectez-vous avec le compte créé dans Supabase (Authentication).</p>
+  <div class="card login-card">
+    <div class="login-hero">
+      <div class="brand-mark">⇄</div>
+      <h2>Passation des shifts</h2>
+      <p>Gestion des tâches et passations entre équipes</p>
+    </div>
+    <div class="login-body">
+    <p class="muted" style="margin-top:0">Connectez-vous avec le compte créé dans Supabase (Authentication).</p>
     <div id="loginError" class="alert error hidden"></div>
     <div class="field"><label for="loginEmail">Email</label>
       <input id="loginEmail" type="email" autocomplete="username" placeholder="vous@exemple.com"></div>
     <div class="field"><label for="loginPassword">Mot de passe</label>
       <input id="loginPassword" type="password" autocomplete="current-password"></div>
-    <button class="btn" id="loginBtn" style="width:100%">Se connecter</button>
+    <button class="btn" id="loginBtn">Se connecter</button>
+    </div>
   </div>
 </div>
 
 <!-- ===================== Écran définition du mot de passe (invitation / récupération) ===================== -->
 <div id="setPasswordView" class="login-wrap hidden">
-  <div class="card">
-    <h2>Définir votre mot de passe</h2>
+  <div class="card login-card">
+    <div class="login-hero">
+      <div class="brand-mark">⇄</div>
+      <h2>Passation des shifts</h2>
+      <p>Bienvenue dans l'application</p>
+    </div>
+    <div class="login-body">
+    <h2 style="margin:0 0 8px;font-size:18px">Définir votre mot de passe</h2>
     <p class="muted">Vous arrivez depuis un lien d'invitation ou de récupération. Choisissez le mot de passe de votre compte, puis vous entrerez directement dans l'application.</p>
     <div id="setPasswordError" class="alert error hidden"></div>
     <div class="field"><label for="newPassword">Nouveau mot de passe</label>
       <input id="newPassword" type="password" autocomplete="new-password"></div>
     <div class="field"><label for="newPasswordConfirm">Confirmer le mot de passe</label>
       <input id="newPasswordConfirm" type="password" autocomplete="new-password"></div>
-    <button class="btn" id="setPasswordBtn" style="width:100%">Enregistrer et entrer dans l'application</button>
-    <p style="margin-top:10px"><a href="#" id="backToLoginLink">Retour à la connexion</a></p>
+    <button class="btn" id="setPasswordBtn">Enregistrer et entrer dans l'application</button>
+    <p style="margin-top:12px;text-align:center"><a href="#" id="backToLoginLink">Retour à la connexion</a></p>
+    </div>
   </div>
 </div>
 
 <!-- ===================== Application ===================== -->
 <div id="appView" class="hidden">
   <header>
-    <h1>Passation des shifts</h1>
+    <div class="brand">
+      <div class="brand-mark">⇄</div>
+      <div>
+        <h1>Passation des shifts</h1>
+        <div class="subtitle">Entrepôt B2B — tâches, ressources, passations et KPIs</div>
+      </div>
+    </div>
     <div class="row" style="align-items:center">
       <span class="who" id="whoAmI"></span>
       <button class="btn secondary small" id="logoutBtn">Se déconnecter</button>
@@ -105,7 +219,7 @@
   <main>
     <div id="globalMsg"></div>
 
-    <div class="card">
+    <div class="card toolbar">
       <div class="row">
         <div class="field" style="margin:0"><label for="selDate">Date</label>
           <input id="selDate" type="date"></div>
@@ -290,18 +404,26 @@ function recordTitle(r){
 }
 function recordMeta(r){
   const d = r.details || {}, parts = [];
-  const add = (label, v) => { if(v !== undefined && v !== null && v !== "") parts.push(label + " : " + v); };
+  const add = (label, v) => { if(v !== undefined && v !== null && v !== "") parts.push(label + " : " + esc(v)); };
   add("Arrivée", d.arrivee); add("Début", d.debut); add("Fin", d.fin); add("Clôture", d.cloture);
   if(r.type === "reception_central"){
     const ecart = num(d.palettesRecues) - num(d.palettesPrevues);
-    parts.push("Écart palettes : " + (ecart > 0 ? "+" : "") + fmt(ecart));
-    add("Casse (UVC)", d.casseUvc);
+    parts.push(ecart !== 0
+      ? `<span class="warn-txt">Écart palettes : ${ecart > 0 ? "+" : ""}${fmt(ecart)}</span>`
+      : "Écart palettes : 0");
+    if(num(d.casseUvc) > 0)
+      parts.push(`<span class="alert-txt">Casse (UVC) : ${fmt(num(d.casseUvc))}</span>`);
+    else add("Casse (UVC)", d.casseUvc);
   }
   if(r.type === "reception_fournisseurs"){
     add("Mode", d.mode);
     const ecart = num(d.quantiteRecueUvc) - num(d.quantitePrevueUvc);
-    parts.push("Écart UVC : " + (ecart > 0 ? "+" : "") + fmt(ecart));
-    add("Casse (UVC)", d.casseUvc);
+    parts.push(ecart !== 0
+      ? `<span class="warn-txt">Écart UVC : ${ecart > 0 ? "+" : ""}${fmt(ecart)}</span>`
+      : "Écart UVC : 0");
+    if(num(d.casseUvc) > 0)
+      parts.push(`<span class="alert-txt">Casse (UVC) : ${fmt(num(d.casseUvc))}</span>`);
+    else add("Casse (UVC)", d.casseUvc);
   }
   if(r.type === "mise_en_stock"){
     const theo = num(d.enAttente) + num(d.receptionnees) - num(d.rangees);
@@ -315,12 +437,23 @@ function recordMeta(r){
   if(r.type === "chargement") add("Chargés", d.references);
   return parts.join(" · ");
 }
+function recordHasAlert(r){
+  const d = r.details || {};
+  if(r.status === "bloque") return true;
+  if(num(d.casseUvc) > 0) return true;
+  if(r.type === "reception_central" &&
+     num(d.palettesRecues) - num(d.palettesPrevues) !== 0) return true;
+  if(r.type === "reception_fournisseurs" &&
+     num(d.quantiteRecueUvc) - num(d.quantitePrevueUvc) !== 0) return true;
+  if(r.type === "mise_en_stock" && num(d.resteSaisi) > 0) return true;
+  return false;
+}
 function recordCard(r, withActions=true){
-  return `<div class="record">
+  return `<div class="record is-${esc(r.status)}${recordHasAlert(r) ? " has-alert" : ""}">
     <div class="title"><span>${esc(recordTitle(r))}</span>
       <span class="badge ${esc(r.status)}">${esc(STATUTS[r.status] || r.status)}</span>
       <span class="badge">${esc(TYPES[r.type] || r.type)}</span></div>
-    <div class="meta">${esc(r.date)} · ${esc(shiftName(r.shift))} · Chef : ${esc(r.lead_name)}<br>${esc(recordMeta(r))}</div>
+    <div class="meta">${esc(r.date)} · ${esc(shiftName(r.shift))} · Chef : ${esc(r.lead_name)}<br>${recordMeta(r)}</div>
     ${withActions ? `<div class="actions">
       <button class="btn secondary small" onclick="editRecord(${r.id})">Modifier</button>
       <button class="btn danger small" onclick="deleteRecord(${r.id})">Supprimer</button>
@@ -336,9 +469,11 @@ function sheetSummary(sheet){
   return `<p class="muted" style="margin:4px 0">
     Chef : <b>${esc(sheet.lead_name)}</b> · Présents : ${presents}/${prevus} (${taux} %)
     — manutentionnaires ${sheet.presents_manut}/${sheet.effectif_manut_prevus},
-    cariste ${sheet.cariste_present ? "présent" : "<b>absent</b>"}<br>
-    Chariot : ${sheet.chariot === "ok" ? "OK" : "<b>en panne</b>"} ·
-    Transpalettes manuels OK : ${sheet.transpalettes_manuels_ok}/${totalTp} ·
+    cariste ${sheet.cariste_present ? "présent" : '<span class="alert-txt">absent</span>'}<br>
+    Chariot : ${sheet.chariot === "ok" ? "OK" : '<span class="alert-txt">en panne</span>'} ·
+    Transpalettes manuels OK : ${sheet.transpalettes_manuels_ok < totalTp
+      ? `<span class="warn-txt">${sheet.transpalettes_manuels_ok}/${totalTp}</span>`
+      : sheet.transpalettes_manuels_ok + "/" + totalTp} ·
     Électriques loués : ${sheet.transpalettes_electriques_loues}</p>`;
 }
 function resourceAlerts(sheet){
@@ -397,15 +532,99 @@ function renderAll(){
   renderPassation(); renderKpis(); renderReglages();
 }
 
+/* ===================== Cartes KPI (affichage) ===================== */
+function kpiCard(label, value, unit, sub, kind=""){
+  return `<div class="kpi-card ${kind}">
+    <div class="kpi-label">${esc(label)}</div>
+    <div class="kpi-num">${esc(value)}${unit ? ` <span class="unit">${esc(unit)}</span>` : ""}</div>
+    <div class="kpi-sub">${sub}</div>
+  </div>`;
+}
+function kpiAggregates(records, sheets){
+  const d = (r) => r.details || {};
+  const by = (t) => records.filter(r => r.type === t);
+  const presents = sheets.reduce((a,x)=>a+x.presents_manut+(x.cariste_present?1:0),0);
+  const prevus = sheets.reduce((a,x)=>a+x.effectif_manut_prevus+x.effectif_cariste_prevus,0);
+  const rc = by("reception_central"), rf = by("reception_fournisseurs");
+  const bch = by("bch"), cmd = by("commande_gros"), ch = by("chargement");
+  return {
+    presents, prevus,
+    tauxPresence: prevus ? Math.round(100*presents/prevus) : null,
+    chariotPanne: sheets.some(x => x.chariot !== "ok"),
+    caristeAbsent: sheets.some(x => !x.cariste_present && x.effectif_cariste_prevus > 0),
+    total: records.length,
+    terminees: records.filter(r=>r.status==="termine").length,
+    enCours: records.filter(r=>r.status==="en_cours"||r.status==="en_attente").length,
+    bloquees: records.filter(r=>r.status==="bloque").length,
+    palettesPrevues: rc.reduce((a,r)=>a+num(d(r).palettesPrevues),0),
+    palettesRecues: rc.reduce((a,r)=>a+num(d(r).palettesRecues),0),
+    semiRemorques: rc.length,
+    casse: [...rc, ...rf].reduce((a,r)=>a+num(d(r).casseUvc),0),
+    montantVentes: [...bch, ...cmd].reduce((a,r)=>a+num(d(r).montantMad),0),
+    nbBch: bch.length, nbCommandes: cmd.length,
+    bchNonClotures: bch.filter(r=>!d(r).cloture && r.status!=="termine").length,
+    rotations: ch.length,
+    rotationsTerminees: ch.filter(r=>r.status==="termine").length,
+    montantCharge: ch.reduce((a,r)=>a+num(d(r).montantCalcule),0)
+  };
+}
+function kpiCardsHtml(records, sheets, presenceSub){
+  const a = kpiAggregates(records, sheets);
+  const ecart = a.palettesRecues - a.palettesPrevues;
+  const presenceKind = (a.chariotPanne || a.caristeAbsent) ? "alert-card"
+    : (a.tauxPresence !== null && a.tauxPresence < 100) ? "warn-card" : "";
+  const presenceAlerts = [
+    a.chariotPanne ? "Chariot en panne" : "",
+    a.caristeAbsent ? "Cariste absent" : ""
+  ].filter(Boolean).join(" · ");
+  return `<div class="kpi-row">
+    ${kpiCard("Présence des équipes",
+      a.tauxPresence === null ? "—" : a.tauxPresence, a.tauxPresence === null ? "" : "%",
+      (a.prevus ? `${a.presents}/${a.prevus} présents` : "Fiches ressources non remplies") +
+      (presenceSub ? "<br>" + presenceSub : "") +
+      (presenceAlerts ? "<br>" + esc(presenceAlerts) : ""), presenceKind)}
+    ${kpiCard("Saisies", a.total, "",
+      `${a.terminees} terminée(s) · ${a.enCours} en cours` +
+      (a.bloquees ? `<br>${a.bloquees} bloquée(s)` : ""),
+      a.bloquees ? "alert-card" : "")}
+    ${kpiCard("Palettes reçues", fmt(a.palettesRecues), "",
+      `${a.semiRemorques} semi-remorque(s) · prévues ${fmt(a.palettesPrevues)}` +
+      (ecart !== 0 ? `<br>Écart ${ecart > 0 ? "+" : ""}${fmt(ecart)} palettes` : "<br>Aucun écart"),
+      ecart !== 0 ? "warn-card" : "")}
+    ${kpiCard("Casse", fmt(a.casse), "UVC",
+      a.casse > 0 ? "Réceptions centrale + fournisseurs" : "Aucune casse déclarée",
+      a.casse > 0 ? "alert-card" : "")}
+    ${kpiCard("BCH + commandes", fmt(a.montantVentes), "MAD",
+      `${a.nbBch} BCH · ${a.nbCommandes} commande(s) gros` +
+      (a.bchNonClotures ? `<br>${a.bchNonClotures} BCH non clôturé(s)` : ""),
+      a.bchNonClotures ? "warn-card" : "")}
+    ${kpiCard("Véhicules chargés", a.rotationsTerminees + "/" + a.rotations, "",
+      "Montant chargé : " + fmtMad(a.montantCharge) +
+      (a.rotations - a.rotationsTerminees > 0
+        ? `<br>${a.rotations - a.rotationsTerminees} rotation(s) non terminée(s)` : ""),
+      a.rotations - a.rotationsTerminees > 0 ? "warn-card" : "")}
+  </div>`;
+}
+
 /* ===================== Vue Jour ===================== */
 function renderJour(){
   const date = $("selDate").value;
   const inv = inventoryState(dayRecords);
-  let html = `<div class="card"><h2>Journée du ${esc(date)}</h2>`;
-  if(inv) html += `<p class="muted">Inventaire du jour : objectif ${fmt(inv.objectif)} références,
+  const presenceParShift = activeShifts().map(shift => {
+    const sheet = daySheets.find(x => x.shift === shift);
+    if(!sheet) return esc(shiftName(shift)) + " : fiche non remplie";
+    const presents = sheet.presents_manut + (sheet.cariste_present ? 1 : 0);
+    const prevus = sheet.effectif_manut_prevus + sheet.effectif_cariste_prevus;
+    return esc(shiftName(shift)) + " : " + (prevus ? Math.round(100*presents/prevus) + " %" : "—") +
+      " (" + esc(sheet.lead_name) + ")";
+  }).join("<br>");
+  let html = `<div class="day-title"><h2>Journée du ${esc(date)}</h2>
+    <span class="muted">Indicateurs du jour, tous shifts</span></div>`;
+  html += kpiCardsHtml(dayRecords, daySheets, presenceParShift);
+  if(inv) html += `<div class="card" style="padding:14px 20px"><p class="muted" style="margin:0">
+    <b>Inventaire du jour</b> : objectif ${fmt(inv.objectif)} références,
     comptées ${fmt(inv.comptees)}, reste <b>${fmt(inv.reste)}</b>,
-    avec écart ${fmt(inv.ecarts)}.</p>`;
-  html += `</div>`;
+    avec écart ${fmt(inv.ecarts)}.</p></div>`;
   for(const shift of activeShifts()){
     const sheet = daySheets.find(s => s.shift === shift);
     const recs = dayRecords.filter(r => r.shift === shift);
@@ -413,7 +632,7 @@ function renderJour(){
     const hand = dayHandovers.find(h => h.shift === shift);
     html += `<div class="card">
       <div class="shift-head"><h2>${esc(shiftName(shift))}</h2>
-      <span class="badge">${recs.length} saisie(s)</span></div>
+      <span class="badge count">${recs.length} saisie(s)</span></div>
       ${sheetSummary(sheet)}
       ${alerts.length ? `<ul class="alerts" style="color:var(--warn);font-size:14px">${alerts.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>` : ""}
       ${recs.length ? recs.map(r=>recordCard(r)).join("") : `<p class="muted">Aucune saisie pour ce shift.</p>`}
@@ -905,7 +1124,10 @@ async function loadKpis(){
   try{
     const {records, sheets} = await fetchPeriod();
     const rows = kpiRows(records, sheets);
-    let html = rows.length
+    let html = (records.length || sheets.length)
+      ? kpiCardsHtml(records, sheets, sheets.length + " fiche(s) ressources sur la période")
+      : "";
+    html += rows.length
       ? `<table><tr><th>Indicateur</th><th>Valeur</th></tr>
          ${rows.map(r=>`<tr><td>${esc(r.Indicateur)}</td><td><b>${esc(typeof r.Valeur==="number" ? fmt(r.Valeur, Number.isInteger(r.Valeur)?0:2) : r.Valeur)}</b></td></tr>`).join("")}</table>`
       : `<p class="muted">Aucune donnée sur la période.</p>`;
