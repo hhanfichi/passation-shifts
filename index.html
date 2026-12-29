@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Passation des shifts</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --ink:#1c2733; --muted:#63707c; --line:#dde4ea;
+    --accent:#0b6e4f; --accent-dark:#095c42; --warn:#b45309; --danger:#b42318;
+    --info:#175cd3; --chip:#eef2f5; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--accent);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  header h1{font-size:20px;margin:0}
+  header .who{font-size:13px;opacity:.92}
+  main{max-width:1180px;margin:0 auto;padding:18px 14px 60px}
+  nav.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+  nav.tabs button{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:999px;cursor:pointer;font-size:14px}
+  nav.tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .card h2{margin:0 0 12px;font-size:17px}
+  .card h3{margin:14px 0 8px;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+  textarea{min-height:74px;resize:vertical}
+  .field{margin-bottom:10px}
+  button.btn{background:var(--accent);color:#fff;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:14px}
+  button.btn:hover{background:var(--accent-dark)}
+  button.btn.secondary{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+  button.btn.danger{background:#fff;color:var(--danger);border:1px solid var(--danger)}
+  button.btn.small{padding:6px 12px;font-size:13px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  .row>*{flex:0 1 auto}
+  .muted{color:var(--muted);font-size:13px}
+  .alert{border-radius:8px;padding:11px 14px;margin-bottom:14px;font-size:14px}
+  .alert.warn{background:#fef3e2;border:1px solid #f5d9ae;color:#7a4a08}
+  .alert.error{background:#fdecea;border:1px solid #f5c6c0;color:var(--danger)}
+  .alert.ok{background:#e6f4ea;border:1px solid #b7dfc2;color:#14532d}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;background:var(--chip)}
+  .badge.en_attente{background:#eef2f5;color:#475467}
+  .badge.en_cours{background:#e0ebff;color:var(--info)}
+  .badge.bloque{background:#fdecea;color:var(--danger)}
+  .badge.termine{background:#e6f4ea;color:#14532d}
+  .record{border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:9px;background:#fcfdfe}
+  .record .title{font-weight:600;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .record .meta{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .record .actions{margin-top:8px;display:flex;gap:8px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  .kpi-num{font-size:22px;font-weight:700}
+  .hidden{display:none!important}
+  .login-wrap{max-width:420px;margin:8vh auto;padding:0 14px}
+  .shift-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .alerts li{margin-bottom:4px}
+  @media (max-width:640px){header h1{font-size:17px}.kpi-num{font-size:19px}}
+</style>
+</head>
+<body>
+
+<!-- ===================== Écran de connexion ===================== -->
+<div id="loginView" class="login-wrap hidden">
+  <div class="card">
+    <h2>Passation des shifts</h2>
+    <p class="muted">Connectez-vous avec le compte créé dans Supabase (Authentication).</p>
+    <div id="loginError" class="alert error hidden"></div>
+    <div class="field"><label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="username" placeholder="vous@exemple.com"></div>
+    <div class="field"><label for="loginPassword">Mot de passe</label>
+      <input id="loginPassword" type="password" autocomplete="current-password"></div>
+    <button class="btn" id="loginBtn" style="width:100%">Se connecter</button>
+  </div>
+</div>
+
+<!-- ===================== Écran définition du mot de passe (invitation / récupération) ===================== -->
+<div id="setPasswordView" class="login-wrap hidden">
+  <div class="card">
+    <h2>Définir votre mot de passe</h2>
+    <p class="muted">Vous arrivez depuis un lien d'invitation ou de récupération. Choisissez le mot de passe de votre compte, puis vous entrerez directement dans l'application.</p>
+    <div id="setPasswordError" class="alert error hidden"></div>
+    <div class="field"><label for="newPassword">Nouveau mot de passe</label>
+      <input id="newPassword" type="password" autocomplete="new-password"></div>
+    <div class="field"><label for="newPasswordConfirm">Confirmer le mot de passe</label>
+      <input id="newPasswordConfirm" type="password" autocomplete="new-password"></div>
+    <button class="btn" id="setPasswordBtn" style="width:100%">Enregistrer et entrer dans l'application</button>
+    <p style="margin-top:10px"><a href="#" id="backToLoginLink">Retour à la connexion</a></p>
+  </div>
+</div>
+
+<!-- ===================== Application ===================== -->
+<div id="appView" class="hidden">
+  <header>
+    <h1>Passation des shifts</h1>
+    <div class="row" style="align-items:center">
+      <span class="who" id="whoAmI"></span>
+      <button class="btn secondary small" id="logoutBtn">Se déconnecter</button>
+    </div>
+  </header>
+  <main>
+    <div id="globalMsg"></div>
+
+    <div class="card">
+      <div class="row">
+        <div class="field" style="margin:0"><label for="selDate">Date</label>
+          <input id="selDate" type="date"></div>
+        <button class="btn secondary" id="todayBtn">Aujourd'hui</button>
+        <button class="btn secondary" id="refreshBtn">Actualiser</button>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button data-view="jour" class="active">Jour</button>
+      <button data-view="saisie">Saisie</button>
+      <button data-view="ressources">Ressources</button>
+      <button data-view="passation">Passation</button>
+      <button data-view="kpis">KPIs &amp; Excel</button>
+      <button data-view="reglages">Réglages</button>
+    </nav>
+
+    <section id="view-jour"></section>
+    <section id="view-saisie" class="hidden"></section>
+    <section id="view-ressources" class="hidden"></section>
+    <section id="view-passation" class="hidden"></section>
+    <section id="view-kpis" class="hidden"></section>
+    <section id="view-reglages" class="hidden"></section>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ===================== Configuration Supabase =====================
+   URL du projet : déjà remplie.
+   Clé publishable du projet : déjà renseignée, publique par conception
+   (la protection vient des règles RLS).
+   NE JAMAIS mettre ici la clé service_role / secret.            */
+const SUPABASE_URL = "https://hyhueblthsyoqioaxzcf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_TKIELtsE5r019vdwfstLYQ_ZP8eCfT-";
+
+/* Capturer le fragment d'URL AVANT l'initialisation du client :
+   les liens d'invitation (type=invite) et de récupération (type=recovery)
+   de Supabase Auth arrivent avec les tokens dans le fragment, que le client
+   consomme ensuite pour établir la session (detectSessionInUrl). */
+const initialHashParams = new URLSearchParams(
+  window.location.hash ? window.location.hash.replace(/^#/, "") : "");
+const authLinkType = initialHashParams.get("type");
+const isPasswordSetupLink =
+  authLinkType === "invite" || authLinkType === "recovery" ||
+  initialHashParams.has("access_token");
+const authLinkError =
+  initialHashParams.get("error_description") || initialHashParams.get("error");
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { detectSessionInUrl: true, persistSession: true }
+});
+
+/* ===================== Constantes métier ===================== */
+const TYPES = {
+  reception_central:   "Réception entrepôt central",
+  reception_fournisseurs: "Réception fournisseurs directs",
+  mise_en_stock:       "Mise en stock",
+  inventaire:          "Inventaire tournant",
+  rangement:           "Rangement",
+  bch:                 "Préparation BCH",
+  commande_gros:       "Commandes gros",
+  chargement:          "Chargement véhicules"
+};
+const STATUTS = {
+  en_attente: "En attente", en_cours: "En cours",
+  bloque: "Bloqué", termine: "Terminé"
+};
+const SHIFTS = ["shift1", "shift2", "shift3"];
+
+/* Champs par type de tâche : [clé, libellé, type d'input, options?] */
+const FIELDS = {
+  reception_central: [
+    ["arrivee","Heure d'arrivée","time"],["debut","Début","time"],["fin","Fin","time"],
+    ["palettesPrevues","Palettes prévues","number"],["palettesRecues","Palettes reçues","number"],
+    ["casseUvc","Casse (UVC)","number"]
+  ],
+  reception_fournisseurs: [
+    ["fournisseur","Fournisseur","text"],["arrivee","Heure d'arrivée","time"],
+    ["debut","Début","time"],["fin","Fin","time"],
+    ["mode","Vrac ou palettes","select",["vrac","palettes"]],
+    ["quantitePrevueUvc","Quantité prévue (UVC)","number"],
+    ["quantiteRecueUvc","Quantité reçue (UVC)","number"],
+    ["casseUvc","Casse (UVC)","number"]
+  ],
+  mise_en_stock: [
+    ["enAttente","En attente (palettes)","number"],
+    ["receptionnees","Réceptionnées (palettes)","number"],
+    ["rangees","Rangées (palettes)","number"],
+    ["resteSaisi","Reste saisi par le chef (palettes)","number"]
+  ],
+  inventaire: [
+    ["objectifJour","Objectif du jour (références à inventorier)","number"],
+    ["referencesComptees","Références comptées par ce shift","number"],
+    ["referencesAvecEcart","Références avec écart","number"]
+  ],
+  rangement: [
+    ["zone","Zone","zone"],["observation","Observation","textarea"]
+  ],
+  bch: [
+    ["numero","Numéro BCH","text"],["dateHeure","Date et heure du BCH","datetime-local"],
+    ["montantMad","Montant (MAD)","number"],["manutentionnaires","Manutentionnaires (nombre)","number"],
+    ["debut","Début","time"],["fin","Fin","time"],["cloture","Clôture","time"]
+  ],
+  commande_gros: [
+    ["numeroCommande","Numéro de commande","text"],
+    ["montantMad","Montant (MAD)","number"],["manutentionnaires","Manutentionnaires (nombre)","number"],
+    ["debut","Début","time"],["fin","Fin","time"]
+  ],
+  chargement: [
+    ["livreur","Livreur","text"],["matricule","Matricule","text"],
+    ["rotation","Rotation","text"],["arrivee","Heure d'arrivée","time"],
+    ["debut","Début","time"],["fin","Fin","time"],
+    ["references","Numéros BCH / commandes chargés (séparés par des virgules)","text"],
+    ["manutentionnaires","Manutentionnaires (nombre)","number"]
+  ]
+};
+
+/* ===================== État ===================== */
+let profile = null;
+let settings = null;
+let dayRecords = [], daySheets = [], dayHandovers = [], openOldRecords = [];
+let editingRecordId = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
+  (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (v) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isNaN(n) ? 0 : n; };
+const fmt = (n, d=0) => Number(n || 0).toLocaleString("fr-FR",
+  {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtMad = (n) => fmt(n, 2) + " MAD";
+const todayStr = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") +
+         "-" + String(d.getDate()).padStart(2,"0");
+};
+function shiftName(s){
+  if(!settings) return s;
+  return settings[s + "_name"] || settings[s.replace("shift","shift") + "Name"] ||
+         ({shift1:"Shift 1",shift2:"Shift 2",shift3:"Shift 3"})[s] || s;
+}
+function activeShifts(){
+  const n = settings ? settings.shift_count : 2;
+  return SHIFTS.slice(0, n);
+}
+function effectifsPrevus(shift){
+  if(!settings) return {manut:0, cariste:0};
+  const i = shift.replace("shift","");
+  return {
+    manut: settings["effectif_manut_shift" + i] ?? 0,
+    cariste: settings["effectif_cariste_shift" + i] ?? 0
+  };
+}
+function minutesBetween(a, b){
+  if(!a || !b) return null;
+  const [ah,am] = a.split(":").map(Number), [bh,bm] = b.split(":").map(Number);
+  if([ah,am,bh,bm].some(isNaN)) return null;
+  let d = (bh*60+bm) - (ah*60+am);
+  if(d < 0) d += 24*60;
+  return d;
+}
+const avg = (arr) => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
+function showMsg(html, kind="ok"){
+  $("globalMsg").innerHTML = html ? `<div class="alert ${kind}">${html}</div>` : "";
+  if(html) setTimeout(()=>{ $("globalMsg").innerHTML=""; }, 6000);
+}
+
+/* ===================== Résumés de saisies ===================== */
+function recordTitle(r){
+  const d = r.details || {};
+  switch(r.type){
+    case "reception_central": return "Semi-remorque — " + fmt(num(d.palettesRecues)) + "/" + fmt(num(d.palettesPrevues)) + " palettes";
+    case "reception_fournisseurs": return "Camion " + (d.fournisseur || "") + " — " + fmt(num(d.quantiteRecueUvc)) + "/" + fmt(num(d.quantitePrevueUvc)) + " UVC";
+    case "mise_en_stock": return "Mise en stock — rangées " + fmt(num(d.rangees)) + " palettes, reste " + fmt(num(d.resteSaisi));
+    case "inventaire": return "Inventaire — comptées " + fmt(num(d.referencesComptees)) + " réf., écart " + fmt(num(d.referencesAvecEcart));
+    case "rangement": return "Rangement — " + (d.zone || "");
+    case "bch": return "BCH " + (d.numero || "") + " — " + fmtMad(num(d.montantMad));
+    case "commande_gros": return "Commande " + (d.numeroCommande || "") + " — " + fmtMad(num(d.montantMad));
+    case "chargement": return "Véhicule " + (d.matricule || "") + " (" + (d.livreur || "") + ") rotation " + (d.rotation || "") + " — " + fmtMad(num(d.montantCalcule));
+    default: return TYPES[r.type] || r.type;
+  }
+}
+function recordMeta(r){
+  const d = r.details || {}, parts = [];
+  const add = (label, v) => { if(v !== undefined && v !== null && v !== "") parts.push(label + " : " + v); };
+  add("Arrivée", d.arrivee); add("Début", d.debut); add("Fin", d.fin); add("Clôture", d.cloture);
+  if(r.type === "reception_central"){
+    const ecart = num(d.palettesRecues) - num(d.palettesPrevues);
+    parts.push("Écart palettes : " + (ecart > 0 ? "+" : "") + fmt(ecart));
+    add("Casse (UVC)", d.casseUvc);
+  }
+  if(r.type === "reception_fournisseurs"){
+    add("Mode", d.mode);
+    const ecart = num(d.quantiteRecueUvc) - num(d.quantitePrevueUvc);
+    parts.push("Écart UVC : " + (ecart > 0 ? "+" : "") + fmt(ecart));
+    add("Casse (UVC)", d.casseUvc);
+  }
+  if(r.type === "mise_en_stock"){
+    const theo = num(d.enAttente) + num(d.receptionnees) - num(d.rangees);
+    parts.push("En attente : " + fmt(num(d.enAttente)) + " · Réceptionnées : " + fmt(num(d.receptionnees)));
+    parts.push("Reste théorique : " + fmt(theo) + " · Écart de contrôle : " + fmt(num(d.resteSaisi) - theo));
+  }
+  if(r.type === "inventaire") add("Objectif du jour", d.objectifJour);
+  if(r.type === "rangement") add("Observation", d.observation);
+  if(d.manutentionnaires !== undefined && d.manutentionnaires !== "")
+    add("Manutentionnaires", d.manutentionnaires);
+  if(r.type === "chargement") add("Chargés", d.references);
+  return parts.join(" · ");
+}
+function recordCard(r, withActions=true){
+  return `<div class="record">
+    <div class="title"><span>${esc(recordTitle(r))}</span>
+      <span class="badge ${esc(r.status)}">${esc(STATUTS[r.status] || r.status)}</span>
+      <span class="badge">${esc(TYPES[r.type] || r.type)}</span></div>
+    <div class="meta">${esc(r.date)} · ${esc(shiftName(r.shift))} · Chef : ${esc(r.lead_name)}<br>${esc(recordMeta(r))}</div>
+    ${withActions ? `<div class="actions">
+      <button class="btn secondary small" onclick="editRecord(${r.id})">Modifier</button>
+      <button class="btn danger small" onclick="deleteRecord(${r.id})">Supprimer</button>
+    </div>` : ""}
+  </div>`;
+}
+function sheetSummary(sheet){
+  if(!sheet) return `<p class="muted">Fiche ressources non remplie.</p>`;
+  const presents = sheet.presents_manut + (sheet.cariste_present ? 1 : 0);
+  const prevus = sheet.effectif_manut_prevus + sheet.effectif_cariste_prevus;
+  const taux = prevus ? Math.round(100 * presents / prevus) : 0;
+  const totalTp = settings ? settings.transpalettes_manuels_total : 6;
+  return `<p class="muted" style="margin:4px 0">
+    Chef : <b>${esc(sheet.lead_name)}</b> · Présents : ${presents}/${prevus} (${taux} %)
+    — manutentionnaires ${sheet.presents_manut}/${sheet.effectif_manut_prevus},
+    cariste ${sheet.cariste_present ? "présent" : "<b>absent</b>"}<br>
+    Chariot : ${sheet.chariot === "ok" ? "OK" : "<b>en panne</b>"} ·
+    Transpalettes manuels OK : ${sheet.transpalettes_manuels_ok}/${totalTp} ·
+    Électriques loués : ${sheet.transpalettes_electriques_loues}</p>`;
+}
+function resourceAlerts(sheet){
+  const alerts = [];
+  if(!sheet) return alerts;
+  const presents = sheet.presents_manut + (sheet.cariste_present ? 1 : 0);
+  const prevus = sheet.effectif_manut_prevus + sheet.effectif_cariste_prevus;
+  if(sheet.chariot !== "ok") alerts.push("Chariot élévateur en panne");
+  if(!sheet.cariste_present && sheet.effectif_cariste_prevus > 0) alerts.push("Cariste absent");
+  if(prevus && presents < prevus)
+    alerts.push(`Absences : ${presents}/${prevus} présents (${Math.round(100*presents/prevus)} %)`);
+  const totalTp = settings ? settings.transpalettes_manuels_total : 6;
+  if(sheet.transpalettes_manuels_ok < totalTp)
+    alerts.push(`Transpalettes manuels OK : ${sheet.transpalettes_manuels_ok}/${totalTp}`);
+  return alerts;
+}
+function inventoryState(records){
+  const inv = records.filter(r => r.type === "inventaire");
+  if(!inv.length) return null;
+  const objectif = Math.max(...inv.map(r => num((r.details||{}).objectifJour)));
+  const comptees = inv.reduce((a,r)=>a+num((r.details||{}).referencesComptees),0);
+  const ecarts = inv.reduce((a,r)=>a+num((r.details||{}).referencesAvecEcart),0);
+  return {objectif, comptees, ecarts, reste: Math.max(objectif - comptees, 0)};
+}
+
+/* ===================== Chargement des données ===================== */
+async function loadSettings(){
+  const {data, error} = await sb.from("settings").select("*").eq("id", 1).maybeSingle();
+  if(error) throw error;
+  settings = data;
+}
+async function loadDay(){
+  const date = $("selDate").value || todayStr();
+  const [rec, sheets, hand, old] = await Promise.all([
+    sb.from("records").select("*").eq("date", date).order("created_at"),
+    sb.from("shift_sheets").select("*").eq("date", date),
+    sb.from("handovers").select("*").eq("date", date),
+    sb.from("records").select("*").lt("date", date).neq("status", "termine")
+      .order("date", {ascending:false}).limit(50)
+  ]);
+  for(const r of [rec, sheets, hand, old]) if(r.error) throw r.error;
+  dayRecords = rec.data; daySheets = sheets.data;
+  dayHandovers = hand.data; openOldRecords = old.data;
+}
+async function refreshAll(){
+  try{
+    await loadSettings();
+    await loadDay();
+    renderAll();
+  }catch(e){
+    showMsg("Erreur de chargement : " + esc(e.message || e), "error");
+  }
+}
+function renderAll(){
+  renderJour(); renderSaisie(); renderRessources();
+  renderPassation(); renderKpis(); renderReglages();
+}
+
+/* ===================== Vue Jour ===================== */
+function renderJour(){
+  const date = $("selDate").value;
+  const inv = inventoryState(dayRecords);
+  let html = `<div class="card"><h2>Journée du ${esc(date)}</h2>`;
+  if(inv) html += `<p class="muted">Inventaire du jour : objectif ${fmt(inv.objectif)} références,
+    comptées ${fmt(inv.comptees)}, reste <b>${fmt(inv.reste)}</b>,
+    avec écart ${fmt(inv.ecarts)}.</p>`;
+  html += `</div>`;
+  for(const shift of activeShifts()){
+    const sheet = daySheets.find(s => s.shift === shift);
+    const recs = dayRecords.filter(r => r.shift === shift);
+    const alerts = resourceAlerts(sheet);
+    const hand = dayHandovers.find(h => h.shift === shift);
+    html += `<div class="card">
+      <div class="shift-head"><h2>${esc(shiftName(shift))}</h2>
+      <span class="badge">${recs.length} saisie(s)</span></div>
+      ${sheetSummary(sheet)}
+      ${alerts.length ? `<ul class="alerts" style="color:var(--warn);font-size:14px">${alerts.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+      ${recs.length ? recs.map(r=>recordCard(r)).join("") : `<p class="muted">Aucune saisie pour ce shift.</p>`}
+      ${hand ? `<p class="muted">Passation enregistrée par ${esc(hand.lead_name)}${hand.ack_by ? " · accusée par " + esc(hand.ack_by) : " · en attente d'accusé de réception"}.</p>` : `<p class="muted">Passation non enregistrée.</p>`}
+    </div>`;
+  }
+  if(openOldRecords.length){
+    html += `<div class="card"><h2>Ouvert / bloqué des jours précédents</h2>
+      ${openOldRecords.map(r=>recordCard(r)).join("")}</div>`;
+  }
+  $("view-jour").innerHTML = html;
+}
+
+/* ===================== Vue Saisie ===================== */
+function fieldInput(type, key, label, inputType, options, value=""){
+  const id = "f_" + key;
+  if(inputType === "textarea")
+    return `<div class="field"><label for="${id}">${esc(label)}</label>
+      <textarea id="${id}">${esc(value)}</textarea></div>`;
+  if(inputType === "select" || inputType === "zone"){
+    const opts = inputType === "zone" ? (settings ? settings.zones : []) : options;
+    return `<div class="field"><label for="${id}">${esc(label)}</label>
+      <select id="${id}">${opts.map(o=>`<option ${o===value?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`;
+  }
+  const step = inputType === "number" ? ` step="any" min="0"` : "";
+  return `<div class="field"><label for="${id}">${esc(label)}</label>
+    <input id="${id}" type="${inputType}"${step} value="${esc(value)}"></div>`;
+}
+function renderSaisie(keepType){
+  const type = keepType || ($("saisieType") ? $("saisieType").value : "reception_central");
+  const chefDefault = profile ? (profile.nom || profile.email) : "";
+  $("view-saisie").innerHTML = `<div class="card">
+    <h2>${editingRecordId ? "Modifier la saisie" : "Nouvelle saisie"}</h2>
+    <div class="grid">
+      <div class="field"><label for="saisieType">Tâche</label>
+        <select id="saisieType" onchange="renderSaisie(this.value)">
+          ${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===type?"selected":""}>${esc(v)}</option>`).join("")}
+        </select></div>
+      <div class="field"><label for="saisieShift">Shift</label>
+        <select id="saisieShift">${activeShifts().map(s=>`<option value="${s}">${esc(shiftName(s))}</option>`).join("")}</select></div>
+      <div class="field"><label for="saisieChef">Chef d'équipe</label>
+        <input id="saisieChef" type="text" value="${esc(chefDefault)}"></div>
+      <div class="field"><label for="saisieStatus">Statut</label>
+        <select id="saisieStatus">${Object.entries(STATUTS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("")}</select></div>
+    </div>
+    <div class="grid" id="saisieFields">
+      ${FIELDS[type].map(([k,l,t,o])=>fieldInput(type,k,l,t,o)).join("")}
+    </div>
+    ${type==="mise_en_stock" ? `<p class="muted">Le reste est saisi par le chef ; le reste théorique (en attente + réceptionnées − rangées) et l'écart de contrôle s'affichent sur la saisie.</p>` : ""}
+    ${type==="inventaire" ? `<p class="muted">Objectif fixé pour la journée ; chaque shift saisit ses références comptées, le reste du jour est calculé automatiquement et le shift suivant complète.</p>` : ""}
+    ${type==="chargement" ? `<p class="muted">Le montant chargé est calculé depuis les numéros BCH / commandes. Un numéro introuvable bloque l'enregistrement.</p>` : ""}
+    <div class="row">
+      <button class="btn" onclick="saveRecord()">${editingRecordId ? "Enregistrer les modifications" : "Ajouter la saisie"}</button>
+      ${editingRecordId ? `<button class="btn secondary" onclick="cancelEdit()">Annuler</button>` : ""}
+    </div>
+  </div>
+  <div class="card"><h2>Saisies du ${esc($("selDate").value)}</h2>
+    ${dayRecords.length ? dayRecords.map(r=>recordCard(r)).join("") : `<p class="muted">Aucune saisie ce jour.</p>`}
+  </div>`;
+}
+async function resolveChargement(details){
+  const refs = String(details.references || "").split(/[,;\s]+/).map(s=>s.trim()).filter(Boolean);
+  if(!refs.length) throw new Error("Indiquez au moins un numéro BCH ou de commande chargé.");
+  const {data, error} = await sb.from("records").select("*")
+    .in("type", ["bch","commande_gros"]).order("created_at", {ascending:false}).limit(1000);
+  if(error) throw error;
+  let total = 0; const missing = [];
+  for(const ref of refs){
+    const found = data.find(r => {
+      const d = r.details || {};
+      return String(d.numero || d.numeroCommande || "").trim() === ref;
+    });
+    if(!found) missing.push(ref);
+    else total += num((found.details||{}).montantMad);
+  }
+  if(missing.length)
+    throw new Error("Numéro(s) introuvable(s) : " + missing.join(", ") + ". Enregistrement bloqué.");
+  details.references = refs.join(", ");
+  details.montantCalcule = total;
+}
+async function saveRecord(){
+  try{
+    const type = $("saisieType").value;
+    const details = {};
+    for(const [key,,inputType] of FIELDS[type]){
+      const el = $("f_" + key);
+      if(!el) continue;
+      details[key] = inputType === "number" && el.value !== "" ? num(el.value) : el.value.trim();
+    }
+    if(type === "chargement") await resolveChargement(details);
+    const payload = {
+      date: $("selDate").value,
+      shift: $("saisieShift").value,
+      lead_name: $("saisieChef").value.trim() || (profile ? profile.email : ""),
+      type, status: $("saisieStatus").value, details,
+      created_by: profile ? profile.id : null
+    };
+    let res;
+    if(editingRecordId) res = await sb.from("records").update(payload).eq("id", editingRecordId);
+    else res = await sb.from("records").insert(payload);
+    if(res.error) throw res.error;
+    editingRecordId = null;
+    showMsg("Saisie enregistrée.");
+    await loadDay(); renderAll(); switchView("saisie");
+  }catch(e){ showMsg(esc(e.message || e), "error"); }
+}
+function editRecord(id){
+  const r = [...dayRecords, ...openOldRecords].find(x => x.id === id);
+  if(!r) return;
+  editingRecordId = id;
+  $("selDate").value = r.date;
+  renderSaisie(r.type);
+  $("saisieShift").value = r.shift;
+  $("saisieChef").value = r.lead_name;
+  $("saisieStatus").value = r.status;
+  for(const [key] of FIELDS[r.type]){
+    const el = $("f_" + key);
+    if(el && r.details && r.details[key] !== undefined) el.value = r.details[key];
+  }
+  switchView("saisie");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function cancelEdit(){ editingRecordId = null; renderSaisie(); }
+async function deleteRecord(id){
+  if(!confirm("Supprimer définitivement cette saisie ?")) return;
+  const {error} = await sb.from("records").delete().eq("id", id);
+  if(error){ showMsg(esc(error.message), "error"); return; }
+  showMsg("Saisie supprimée.");
+  await loadDay(); renderAll();
+}
+
+/* ===================== Vue Ressources ===================== */
+function renderRessources(){
+  const chefDefault = profile ? (profile.nom || profile.email) : "";
+  const totalTp = settings ? settings.transpalettes_manuels_total : 6;
+  $("view-ressources").innerHTML = `<div class="card">
+    <h2>Fiche ressources du shift — ${esc($("selDate").value)}</h2>
+    <div class="grid">
+      <div class="field"><label for="resShift">Shift</label>
+        <select id="resShift" onchange="fillRessources()">${activeShifts().map(s=>`<option value="${s}">${esc(shiftName(s))}</option>`).join("")}</select></div>
+      <div class="field"><label for="resChef">Chef d'équipe</label>
+        <input id="resChef" type="text" value="${esc(chefDefault)}"></div>
+      <div class="field"><label for="resPresentsManut">Manutentionnaires présents</label>
+        <input id="resPresentsManut" type="number" min="0" step="1" oninput="updatePresence()"></div>
+      <div class="field"><label for="resCariste">Cariste</label>
+        <select id="resCariste" onchange="updatePresence()">
+          <option value="1">Présent</option><option value="0">Absent</option></select></div>
+      <div class="field"><label for="resPrevusManut">Manutentionnaires prévus</label>
+        <input id="resPrevusManut" type="number" min="0" step="1" oninput="updatePresence()"></div>
+      <div class="field"><label for="resPrevusCariste">Caristes prévus</label>
+        <input id="resPrevusCariste" type="number" min="0" step="1" oninput="updatePresence()"></div>
+      <div class="field"><label for="resEquipe">Équipe</label>
+        <select id="resEquipe"><option value="complete">Complète</option>
+        <option value="absences">Absences</option></select></div>
+      <div class="field"><label for="resChariot">Chariot élévateur</label>
+        <select id="resChariot"><option value="ok">OK</option>
+        <option value="panne">En panne</option></select></div>
+      <div class="field"><label for="resTpOk">Transpalettes manuels OK (sur ${totalTp})</label>
+        <input id="resTpOk" type="number" min="0" step="1"></div>
+      <div class="field"><label for="resTpElec">Transpalettes électriques loués</label>
+        <input id="resTpElec" type="number" min="0" step="1"></div>
+    </div>
+    <p class="muted" id="presenceInfo"></p>
+    <button class="btn" onclick="saveRessources()">Enregistrer la fiche ressources</button>
+  </div>
+  <div class="card"><h2>Ressources du jour</h2>
+    ${activeShifts().map(s=>`<h3>${esc(shiftName(s))}</h3>${sheetSummary(daySheets.find(x=>x.shift===s))}`).join("")}
+  </div>`;
+  fillRessources();
+}
+function fillRessources(){
+  const shift = $("resShift").value;
+  const sheet = daySheets.find(s => s.shift === shift);
+  const prev = effectifsPrevus(shift);
+  $("resPresentsManut").value = sheet ? sheet.presents_manut : prev.manut;
+  $("resCariste").value = sheet ? (sheet.cariste_present ? "1" : "0") : "1";
+  $("resPrevusManut").value = sheet ? sheet.effectif_manut_prevus : prev.manut;
+  $("resPrevusCariste").value = sheet ? sheet.effectif_cariste_prevus : prev.cariste;
+  $("resEquipe").value = sheet ? sheet.equipe : "complete";
+  $("resChariot").value = sheet ? sheet.chariot : "ok";
+  $("resTpOk").value = sheet ? sheet.transpalettes_manuels_ok
+    : (settings ? settings.transpalettes_manuels_total : 6);
+  $("resTpElec").value = sheet ? sheet.transpalettes_electriques_loues : 0;
+  if(sheet) $("resChef").value = sheet.lead_name;
+  updatePresence();
+}
+function updatePresence(){
+  const presents = num($("resPresentsManut").value) + num($("resCariste").value);
+  const prevus = num($("resPrevusManut").value) + num($("resPrevusCariste").value);
+  $("presenceInfo").textContent = prevus
+    ? `Taux de présence : ${Math.round(100*presents/prevus)} % (${presents}/${prevus}), absents : ${Math.max(prevus-presents,0)}.`
+    : "";
+}
+async function saveRessources(){
+  try{
+    const payload = {
+      date: $("selDate").value, shift: $("resShift").value,
+      lead_name: $("resChef").value.trim() || (profile ? profile.email : ""),
+      presents_manut: num($("resPresentsManut").value),
+      cariste_present: $("resCariste").value === "1",
+      effectif_manut_prevus: num($("resPrevusManut").value),
+      effectif_cariste_prevus: num($("resPrevusCariste").value),
+      equipe: $("resEquipe").value, chariot: $("resChariot").value,
+      transpalettes_manuels_ok: num($("resTpOk").value),
+      transpalettes_electriques_loues: num($("resTpElec").value),
+      created_by: profile ? profile.id : null
+    };
+    const {error} = await sb.from("shift_sheets")
+      .upsert(payload, {onConflict: "date,shift"});
+    if(error) throw error;
+    showMsg("Fiche ressources enregistrée.");
+    await loadDay(); renderAll(); switchView("ressources");
+  }catch(e){ showMsg(esc(e.message || e), "error"); }
+}
+
+/* ===================== Vue Passation ===================== */
+function generateHandover(shift){
+  const recs = dayRecords.filter(r => r.shift === shift);
+  const sheet = daySheets.find(s => s.shift === shift);
+  const lines = (list) => list.map(r => "- " + recordTitle(r)).join("\n");
+  const fini = lines(recs.filter(r => r.status === "termine"));
+  const enCours = lines(recs.filter(r => r.status === "en_cours" || r.status === "en_attente"));
+  const bloque = lines(recs.filter(r => r.status === "bloque"));
+  const urgent = [];
+  for(const r of recs){
+    const d = r.details || {};
+    if(r.type === "bch" && !d.cloture && r.status !== "termine")
+      urgent.push("- BCH " + (d.numero||"") + " non clôturé");
+    if(r.type === "chargement" && r.status !== "termine")
+      urgent.push("- Véhicule " + (d.matricule||"") + " non chargé");
+    if(r.status === "bloque") urgent.push("- Bloqué : " + recordTitle(r));
+  }
+  const surveiller = resourceAlerts(sheet).map(a => "- " + a);
+  for(const r of recs){
+    const d = r.details || {};
+    if(r.type === "reception_central"){
+      const e = num(d.palettesRecues) - num(d.palettesPrevues);
+      if(e !== 0) surveiller.push(`- Écart réception centrale : ${e>0?"+":""}${fmt(e)} palettes`);
+      if(num(d.casseUvc) > 0) surveiller.push(`- Casse réception centrale : ${fmt(num(d.casseUvc))} UVC`);
+    }
+    if(r.type === "reception_fournisseurs"){
+      const e = num(d.quantiteRecueUvc) - num(d.quantitePrevueUvc);
+      if(e !== 0) surveiller.push(`- Écart fournisseur ${d.fournisseur||""} : ${e>0?"+":""}${fmt(e)} UVC`);
+      if(num(d.casseUvc) > 0) surveiller.push(`- Casse fournisseur ${d.fournisseur||""} : ${fmt(num(d.casseUvc))} UVC`);
+    }
+    if(r.type === "mise_en_stock" && num(d.resteSaisi) > 0)
+      surveiller.push(`- Reste mise en stock transmis : ${fmt(num(d.resteSaisi))} palettes`);
+    if(r.type === "rangement" && d.observation)
+      surveiller.push(`- Rangement ${d.zone||""} : ${d.observation}`);
+  }
+  const inv = inventoryState(dayRecords);
+  if(inv && inv.reste > 0)
+    surveiller.push(`- Inventaire : reste ${fmt(inv.reste)} références à compter (objectif ${fmt(inv.objectif)}, comptées ${fmt(inv.comptees)})`);
+  return {fini, en_cours: enCours, bloque,
+          urgent: urgent.join("\n"), a_surveiller: surveiller.join("\n")};
+}
+function renderPassation(){
+  const chefDefault = profile ? (profile.nom || profile.email) : "";
+  $("view-passation").innerHTML = `<div class="card">
+    <h2>Passation du ${esc($("selDate").value)}</h2>
+    <div class="grid">
+      <div class="field"><label for="handShift">Shift sortant</label>
+        <select id="handShift" onchange="fillPassation()">${activeShifts().map(s=>`<option value="${s}">${esc(shiftName(s))}</option>`).join("")}</select></div>
+      <div class="field"><label for="handChef">Chef sortant</label>
+        <input id="handChef" type="text" value="${esc(chefDefault)}"></div>
+    </div>
+    <button class="btn secondary" onclick="prefillPassation()">Pré-remplir depuis les saisies du shift</button>
+    <div style="height:12px"></div>
+    <div class="grid2">
+      <div class="field"><label for="handFini">Fini</label><textarea id="handFini"></textarea></div>
+      <div class="field"><label for="handEnCours">En cours</label><textarea id="handEnCours"></textarea></div>
+      <div class="field"><label for="handBloque">Bloqué</label><textarea id="handBloque"></textarea></div>
+      <div class="field"><label for="handUrgent">Urgent</label><textarea id="handUrgent"></textarea></div>
+      <div class="field"><label for="handSurveiller">À surveiller</label><textarea id="handSurveiller"></textarea></div>
+    </div>
+    <button class="btn" onclick="savePassation()">Enregistrer la passation</button>
+    <p class="muted" id="handAckInfo"></p>
+    <div class="row">
+      <div class="field" style="margin:0"><label for="ackName">Accusé de réception — chef entrant</label>
+        <input id="ackName" type="text" placeholder="Nom du chef entrant"></div>
+      <button class="btn secondary" onclick="ackPassation()">Accuser réception</button>
+    </div>
+  </div>
+  <div class="card"><h2>Passations du jour</h2>
+    ${dayHandovers.length ? dayHandovers.map(h=>`<div class="record">
+      <div class="title"><span>${esc(shiftName(h.shift))} — ${esc(h.lead_name)}</span>
+      ${h.ack_by ? `<span class="badge termine">Accusée par ${esc(h.ack_by)}</span>` : `<span class="badge en_attente">En attente d'accusé</span>`}</div>
+      <div class="meta" style="white-space:pre-line">${esc(
+        [["Fini",h.fini],["En cours",h.en_cours],["Bloqué",h.bloque],
+         ["Urgent",h.urgent],["À surveiller",h.a_surveiller]]
+        .filter(([,v])=>v).map(([k,v])=>k+" :\n"+v).join("\n"))}</div>
+    </div>`).join("") : `<p class="muted">Aucune passation enregistrée ce jour.</p>`}
+  </div>`;
+  fillPassation();
+}
+function fillPassation(){
+  const shift = $("handShift").value;
+  const hand = dayHandovers.find(h => h.shift === shift);
+  if(hand){
+    $("handChef").value = hand.lead_name;
+    $("handFini").value = hand.fini; $("handEnCours").value = hand.en_cours;
+    $("handBloque").value = hand.bloque; $("handUrgent").value = hand.urgent;
+    $("handSurveiller").value = hand.a_surveiller;
+    $("handAckInfo").textContent = hand.ack_by
+      ? "Accusée par " + hand.ack_by + (hand.ack_at ? " le " + new Date(hand.ack_at).toLocaleString("fr-FR") : "")
+      : "En attente d'accusé de réception du chef entrant.";
+  }else{
+    $("handAckInfo").textContent = "Pas encore de passation pour ce shift : pré-remplissez puis enregistrez.";
+  }
+}
+function prefillPassation(){
+  const g = generateHandover($("handShift").value);
+  $("handFini").value = g.fini; $("handEnCours").value = g.en_cours;
+  $("handBloque").value = g.bloque; $("handUrgent").value = g.urgent;
+  $("handSurveiller").value = g.a_surveiller;
+}
+async function savePassation(){
+  try{
+    const shift = $("handShift").value;
+    const existing = dayHandovers.find(h => h.shift === shift);
+    const payload = {
+      date: $("selDate").value, shift,
+      lead_name: $("handChef").value.trim() || (profile ? profile.email : ""),
+      fini: $("handFini").value, en_cours: $("handEnCours").value,
+      bloque: $("handBloque").value, urgent: $("handUrgent").value,
+      a_surveiller: $("handSurveiller").value,
+      ack_by: existing ? existing.ack_by : null,
+      ack_at: existing ? existing.ack_at : null,
+      created_by: profile ? profile.id : null
+    };
+    const {error} = await sb.from("handovers").upsert(payload, {onConflict:"date,shift"});
+    if(error) throw error;
+    showMsg("Passation enregistrée.");
+    await loadDay(); renderAll(); switchView("passation");
+    $("handShift").value = shift; fillPassation();
+  }catch(e){ showMsg(esc(e.message || e), "error"); }
+}
+async function ackPassation(){
+  try{
+    const shift = $("handShift").value;
+    const name = $("ackName").value.trim();
+    if(!name) throw new Error("Indiquez le nom du chef entrant.");
+    if(!dayHandovers.find(h => h.shift === shift))
+      throw new Error("Enregistrez d'abord la passation de ce shift.");
+    const {error} = await sb.from("handovers")
+      .update({ack_by: name, ack_at: new Date().toISOString()})
+      .eq("date", $("selDate").value).eq("shift", shift);
+    if(error) throw error;
+    showMsg("Accusé de réception enregistré.");
+    await loadDay(); renderAll(); switchView("passation");
+    $("handShift").value = shift; fillPassation();
+  }catch(e){ showMsg(esc(e.message || e), "error"); }
+}
+
+/* ===================== KPIs ===================== */
+function kpiRows(records, sheets){
+  const by = (t) => records.filter(r => r.type === t);
+  const d = (r) => r.details || {};
+  const rows = [];
+  const push = (indicateur, valeur) => rows.push({Indicateur: indicateur, Valeur: valeur});
+
+  const rc = by("reception_central");
+  if(rc.length){
+    const prev = rc.reduce((a,r)=>a+num(d(r).palettesPrevues),0);
+    const rec = rc.reduce((a,r)=>a+num(d(r).palettesRecues),0);
+    push("Réception centrale — semi-remorques", rc.length);
+    push("Réception centrale — palettes prévues", prev);
+    push("Réception centrale — palettes reçues", rec);
+    push("Réception centrale — écart (reçues − prévues)", rec - prev);
+    push("Réception centrale — taux de réception %", prev ? Math.round(1000*rec/prev)/10 : "");
+    push("Réception centrale — casse totale (UVC)", rc.reduce((a,r)=>a+num(d(r).casseUvc),0));
+    const att = rc.map(r=>minutesBetween(d(r).arrivee, d(r).debut)).filter(v=>v!==null);
+    if(att.length){ push("Réception centrale — attente moyenne (min)", Math.round(avg(att)));
+                    push("Réception centrale — attente max (min)", Math.max(...att)); }
+  }
+  const rf = by("reception_fournisseurs");
+  if(rf.length){
+    const prev = rf.reduce((a,r)=>a+num(d(r).quantitePrevueUvc),0);
+    const rec = rf.reduce((a,r)=>a+num(d(r).quantiteRecueUvc),0);
+    push("Fournisseurs directs — camions", rf.length);
+    push("Fournisseurs directs — UVC prévues", prev);
+    push("Fournisseurs directs — UVC reçues", rec);
+    push("Fournisseurs directs — écart UVC", rec - prev);
+    push("Fournisseurs directs — taux de réception %", prev ? Math.round(1000*rec/prev)/10 : "");
+    push("Fournisseurs directs — casse totale (UVC)", rf.reduce((a,r)=>a+num(d(r).casseUvc),0));
+  }
+  const ms = by("mise_en_stock");
+  if(ms.length){
+    push("Mise en stock — palettes réceptionnées", ms.reduce((a,r)=>a+num(d(r).receptionnees),0));
+    push("Mise en stock — palettes rangées", ms.reduce((a,r)=>a+num(d(r).rangees),0));
+    push("Mise en stock — reste transmis (dernier saisi)", num(d(ms[ms.length-1]).resteSaisi));
+    push("Mise en stock — écart de contrôle total",
+      ms.reduce((a,r)=>a + num(d(r).resteSaisi) -
+        (num(d(r).enAttente)+num(d(r).receptionnees)-num(d(r).rangees)),0));
+  }
+  const inv = by("inventaire");
+  if(inv.length){
+    const comptees = inv.reduce((a,r)=>a+num(d(r).referencesComptees),0);
+    const ecarts = inv.reduce((a,r)=>a+num(d(r).referencesAvecEcart),0);
+    push("Inventaire — références comptées", comptees);
+    push("Inventaire — références avec écart", ecarts);
+    push("Inventaire — taux d'écart %", comptees ? Math.round(1000*ecarts/comptees)/10 : "");
+  }
+  const rg = by("rangement");
+  if(rg.length){
+    push("Rangement — zones traitées", rg.length);
+    push("Rangement — terminés", rg.filter(r=>r.status==="termine").length);
+    push("Rangement — ouverts / bloqués", rg.filter(r=>r.status!=="termine").length);
+  }
+  for(const [type, label] of [["bch","BCH"],["commande_gros","Commandes gros"]]){
+    const list = by(type);
+    if(!list.length) continue;
+    const total = list.reduce((a,r)=>a+num(d(r).montantMad),0);
+    push(label + " — nombre", list.length);
+    push(label + " — montant total (MAD)", Math.round(total*100)/100);
+    push(label + " — montant moyen (MAD)", Math.round(100*total/list.length)/100);
+    const durees = list.map(r=>minutesBetween(d(r).debut, d(r).fin)).filter(v=>v!==null);
+    if(durees.length) push(label + " — durée moyenne (min)", Math.round(avg(durees)));
+    const prod = list.map(r=>{
+      const m = minutesBetween(d(r).debut, d(r).fin), nb = num(d(r).manutentionnaires);
+      return (m && nb) ? num(d(r).montantMad) / (nb * m/60) : null;
+    }).filter(v=>v!==null);
+    if(prod.length) push(label + " — productivité (MAD/manutentionnaire/heure)",
+      Math.round(avg(prod)*100)/100);
+    if(type === "bch") push("BCH — non clôturés", list.filter(r=>!d(r).cloture).length);
+  }
+  const ch = by("chargement");
+  if(ch.length){
+    const total = ch.reduce((a,r)=>a+num(d(r).montantCalcule),0);
+    push("Chargement — rotations", ch.length);
+    push("Chargement — montant chargé (MAD)", Math.round(total*100)/100);
+    push("Chargement — montant moyen par rotation (MAD)", Math.round(100*total/ch.length)/100);
+    const att = ch.map(r=>minutesBetween(d(r).arrivee, d(r).debut)).filter(v=>v!==null);
+    if(att.length) push("Chargement — attente moyenne (min)", Math.round(avg(att)));
+    const durees = ch.map(r=>minutesBetween(d(r).debut, d(r).fin)).filter(v=>v!==null);
+    if(durees.length) push("Chargement — durée moyenne (min)", Math.round(avg(durees)));
+    push("Chargement — véhicules non chargés", ch.filter(r=>r.status!=="termine").length);
+  }
+  if(sheets.length){
+    const presents = sheets.reduce((a,s)=>a+s.presents_manut+(s.cariste_present?1:0),0);
+    const prevus = sheets.reduce((a,s)=>a+s.effectif_manut_prevus+s.effectif_cariste_prevus,0);
+    push("Ressources — fiches shift remplies", sheets.length);
+    push("Ressources — taux de présence moyen %", prevus ? Math.round(1000*presents/prevus)/10 : "");
+    push("Ressources — shifts avec chariot en panne", sheets.filter(s=>s.chariot!=="ok").length);
+    push("Ressources — shifts sans cariste", sheets.filter(s=>!s.cariste_present).length);
+  }
+  return rows;
+}
+function defaultPeriod(){
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth(), 1);
+  const iso = (x)=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+  return {from: iso(first), to: todayStr()};
+}
+function renderKpis(){
+  const p = defaultPeriod();
+  const from = $("kpiFrom") ? $("kpiFrom").value : p.from;
+  const to = $("kpiTo") ? $("kpiTo").value : p.to;
+  const shift = $("kpiShift") ? $("kpiShift").value : "tous";
+  $("view-kpis").innerHTML = `<div class="card">
+    <h2>KPIs et export Excel</h2>
+    <div class="row">
+      <div class="field" style="margin:0"><label for="kpiFrom">Du</label>
+        <input id="kpiFrom" type="date" value="${esc(from)}"></div>
+      <div class="field" style="margin:0"><label for="kpiTo">Au</label>
+        <input id="kpiTo" type="date" value="${esc(to)}"></div>
+      <div class="field" style="margin:0"><label for="kpiShift">Shift</label>
+        <select id="kpiShift">
+          <option value="tous" ${shift==="tous"?"selected":""}>Tous les shifts</option>
+          ${activeShifts().map(s=>`<option value="${s}" ${shift===s?"selected":""}>${esc(shiftName(s))}</option>`).join("")}
+        </select></div>
+      <button class="btn" onclick="loadKpis()">Afficher les KPIs</button>
+      <button class="btn secondary" onclick="exportExcel()">Télécharger Excel (.xlsx)</button>
+    </div>
+    <div id="kpiResult" style="margin-top:14px"><p class="muted">Choisissez la période puis « Afficher les KPIs ».</p></div>
+  </div>`;
+}
+async function fetchPeriod(){
+  const from = $("kpiFrom").value, to = $("kpiTo").value, shift = $("kpiShift").value;
+  let q1 = sb.from("records").select("*").gte("date", from).lte("date", to).order("date");
+  let q2 = sb.from("shift_sheets").select("*").gte("date", from).lte("date", to).order("date");
+  let q3 = sb.from("handovers").select("*").gte("date", from).lte("date", to).order("date");
+  if(shift !== "tous"){ q1 = q1.eq("shift", shift); q2 = q2.eq("shift", shift); q3 = q3.eq("shift", shift); }
+  const [rec, sheets, hand] = await Promise.all([q1, q2, q3]);
+  for(const r of [rec, sheets, hand]) if(r.error) throw r.error;
+  return {from, to, shift, records: rec.data, sheets: sheets.data, handovers: hand.data};
+}
+async function loadKpis(){
+  try{
+    const {records, sheets} = await fetchPeriod();
+    const rows = kpiRows(records, sheets);
+    let html = rows.length
+      ? `<table><tr><th>Indicateur</th><th>Valeur</th></tr>
+         ${rows.map(r=>`<tr><td>${esc(r.Indicateur)}</td><td><b>${esc(typeof r.Valeur==="number" ? fmt(r.Valeur, Number.isInteger(r.Valeur)?0:2) : r.Valeur)}</b></td></tr>`).join("")}</table>`
+      : `<p class="muted">Aucune donnée sur la période.</p>`;
+    if(sheets.length){
+      html += `<h3>Ressources par shift</h3><table>
+        <tr><th>Date</th><th>Shift</th><th>Chef</th><th>Présents</th><th>Taux</th><th>Chariot</th><th>Transpalettes OK</th><th>Électriques loués</th></tr>
+        ${sheets.map(s=>{
+          const presents = s.presents_manut + (s.cariste_present?1:0);
+          const prevus = s.effectif_manut_prevus + s.effectif_cariste_prevus;
+          return `<tr><td>${esc(s.date)}</td><td>${esc(shiftName(s.shift))}</td><td>${esc(s.lead_name)}</td>
+            <td>${presents}/${prevus}</td><td>${prevus?Math.round(100*presents/prevus):0} %</td>
+            <td>${s.chariot==="ok"?"OK":"Panne"}</td>
+            <td>${s.transpalettes_manuels_ok}/${settings?settings.transpalettes_manuels_total:6}</td>
+            <td>${s.transpalettes_electriques_loues}</td></tr>`;
+        }).join("")}</table>`;
+    }
+    $("kpiResult").innerHTML = html;
+  }catch(e){ showMsg(esc(e.message || e), "error"); }
+}
+function flattenRecord(r){
+  const out = {Date: r.date, Shift: shiftName(r.shift), "Chef d'équipe": r.lead_name,
+               "Tâche": TYPES[r.type] || r.type, Statut: STATUTS[r.status] || r.status};
+  for(const [k,v] of Object.entries(r.details || {})){
+    out[k] = (typeof v === "string" && v !== "" && !isNaN(Number(v))) ? Number(v) : v;
+  }
+  return out;
+}
+async function exportExcel(){
+  try{
+    if(typeof XLSX === "undefined") throw new Error("Librairie Excel non chargée (connexion internet requise pour le CDN).");
+    const {from, to, records, sheets, handovers} = await fetchPeriod();
+    const wb = XLSX.utils.book_new();
+    const addSheet = (name, rows) => {
+      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{"Aucune donnée": ""}]);
+      if(rows.length){
+        const cols = Object.keys(rows[0]);
+        ws["!autofilter"] = {ref: XLSX.utils.encode_range(
+          {s:{r:0,c:0}, e:{r:rows.length, c:cols.length-1}})};
+        ws["!cols"] = cols.map(c => ({wch: Math.min(Math.max(c.length + 4, 14), 42)}));
+        ws["!freeze"] = {xSplit: 0, ySplit: 1};
+      }
+      XLSX.utils.book_append_sheet(wb, ws, name.slice(0,31));
+    };
+    addSheet("KPIs", kpiRows(records, sheets));
+    addSheet("Ressources", sheets.map(s=>{
+      const presents = s.presents_manut + (s.cariste_present?1:0);
+      const prevus = s.effectif_manut_prevus + s.effectif_cariste_prevus;
+      return {Date:s.date, Shift:shiftName(s.shift), "Chef d'équipe":s.lead_name,
+        "Manutentionnaires présents":s.presents_manut, "Cariste présent":s.cariste_present?"Oui":"Non",
+        "Manutentionnaires prévus":s.effectif_manut_prevus, "Caristes prévus":s.effectif_cariste_prevus,
+        "Taux de présence %": prevus ? Math.round(1000*presents/prevus)/10 : "",
+        "Équipe":s.equipe, "Chariot":s.chariot,
+        "Transpalettes manuels OK":s.transpalettes_manuels_ok,
+        "Transpalettes électriques loués":s.transpalettes_electriques_loues};
+    }));
+    for(const [type, label] of Object.entries(TYPES))
+      addSheet(label, records.filter(r=>r.type===type).map(flattenRecord));
+    addSheet("Passations", handovers.map(h=>({
+      Date:h.date, Shift:shiftName(h.shift), "Chef sortant":h.lead_name,
+      Fini:h.fini, "En cours":h.en_cours, "Bloqué":h.bloque, Urgent:h.urgent,
+      "À surveiller":h.a_surveiller, "Accusée par":h.ack_by||"",
+      "Accusée le":h.ack_at ? new Date(h.ack_at).toLocaleString("fr-FR") : ""
+    })));
+    XLSX.writeFile(wb, `passation-shifts_${from}_${to}.xlsx`);
+    showMsg(`Export Excel téléchargé : ${records.length} saisie(s), ${sheets.length} fiche(s) ressources, ${handovers.length} passation(s).`);
+  }catch(e){ showMsg(esc(e.message || e), "error"); }
+}
+
+/* ===================== Réglages ===================== */
+function renderReglages(){
+  if(!settings){ $("view-reglages").innerHTML = `<div class="card"><p class="muted">Réglages introuvables : exécutez schema.sql dans Supabase.</p></div>`; return; }
+  const isManager = profile && profile.role === "manager";
+  const dis = isManager ? "" : "disabled";
+  $("view-reglages").innerHTML = `<div class="card">
+    <h2>Réglages ${isManager ? "" : '<span class="badge">lecture seule — manager uniquement</span>'}</h2>
+    <div class="grid">
+      <div class="field"><label for="setShiftCount">Nombre de shifts</label>
+        <select id="setShiftCount" ${dis}>
+          <option value="2" ${settings.shift_count===2?"selected":""}>2 shifts</option>
+          <option value="3" ${settings.shift_count===3?"selected":""}>3 shifts</option>
+        </select></div>
+      ${[1,2,3].map(i=>`<div class="field"><label for="setName${i}">Nom du shift ${i}</label>
+        <input id="setName${i}" type="text" value="${esc(settings["shift"+i+"_name"]||"Shift "+i)}" ${dis}></div>`).join("")}
+      ${[1,2,3].map(i=>`<div class="field"><label for="setManut${i}">Manutentionnaires prévus — shift ${i}</label>
+        <input id="setManut${i}" type="number" min="0" step="1" value="${settings["effectif_manut_shift"+i] ?? ""}" ${dis}></div>`).join("")}
+      ${[1,2,3].map(i=>`<div class="field"><label for="setCariste${i}">Caristes prévus — shift ${i}</label>
+        <input id="setCariste${i}" type="number" min="0" step="1" value="${settings["effectif_cariste_shift"+i] ?? ""}" ${dis}></div>`).join("")}
+      <div class="field"><label for="setTpTotal">Transpalettes manuels (total)</label>
+        <input id="setTpTotal" type="number" min="0" step="1" value="${settings.transpalettes_manuels_total}" ${dis}></div>
+    </div>
+    <div class="field"><label for="setZones">Zones de rangement (une par ligne)</label>
+      <textarea id="setZones" ${dis}>${esc((settings.zones||[]).join("\n"))}</textarea></div>
+    ${isManager ? `<button class="btn" onclick="saveSettings()">Enregistrer les réglages</button>` : ""}
+  </div>`;
+}
+async function saveSettings(){
+  try{
+    const valOrNull = (id) => $(id).value === "" ? null : num($(id).value);
+    const payload = {
+      shift_count: num($("setShiftCount").value),
+      shift1_name: $("setName1").value.trim() || "Shift 1",
+      shift2_name: $("setName2").value.trim() || "Shift 2",
+      shift3_name: $("setName3").value.trim() || "Shift 3",
+      effectif_manut_shift1: num($("setManut1").value),
+      effectif_cariste_shift1: num($("setCariste1").value),
+      effectif_manut_shift2: num($("setManut2").value),
+      effectif_cariste_shift2: num($("setCariste2").value),
+      effectif_manut_shift3: valOrNull("setManut3"),
+      effectif_cariste_shift3: valOrNull("setCariste3"),
+      transpalettes_manuels_total: num($("setTpTotal").value),
+      zones: $("setZones").value.split("\n").map(s=>s.trim()).filter(Boolean)
+    };
+    const {error} = await sb.from("settings").update(payload).eq("id", 1);
+    if(error) throw error;
+    showMsg("Réglages enregistrés.");
+    await refreshAll(); switchView("reglages");
+  }catch(e){ showMsg(esc(e.message || e), "error"); }
+}
+
+/* ===================== Navigation ===================== */
+function switchView(name){
+  document.querySelectorAll("#tabs button").forEach(b =>
+    b.classList.toggle("active", b.dataset.view === name));
+  for(const v of ["jour","saisie","ressources","passation","kpis","reglages"])
+    $("view-" + v).classList.toggle("hidden", v !== name);
+}
+
+/* ===================== Authentification ===================== */
+async function enterApp(user){
+  const {data, error} = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  if(error) throw error;
+  profile = data;
+  $("loginView").classList.add("hidden");
+  $("setPasswordView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("whoAmI").textContent = profile
+    ? `${profile.nom || profile.email} · ${profile.role}`
+    : user.email;
+  if(!profile){
+    showMsg("Votre compte n'a pas encore de profil applicatif. Exécutez schema.sql dans le SQL Editor de Supabase (il crée les profils des comptes existants), puis reconnectez-vous.", "warn");
+    return;
+  }
+  await refreshAll();
+}
+function showLogin(){
+  profile = null;
+  $("appView").classList.add("hidden");
+  $("setPasswordView").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+}
+function showSetPassword(errorText){
+  profile = null;
+  $("appView").classList.add("hidden");
+  $("loginView").classList.add("hidden");
+  $("setPasswordView").classList.remove("hidden");
+  const box = $("setPasswordError");
+  if(errorText){
+    box.textContent = errorText;
+    box.classList.remove("hidden");
+  }else{
+    box.classList.add("hidden");
+  }
+  $("newPassword").focus();
+}
+function cleanAuthFragmentFromUrl(){
+  if(window.location.hash){
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+}
+$("setPasswordBtn").addEventListener("click", async () => {
+  const password = $("newPassword").value;
+  const confirm = $("newPasswordConfirm").value;
+  const box = $("setPasswordError");
+  box.classList.add("hidden");
+  const fail = (msg) => { box.textContent = msg; box.classList.remove("hidden"); };
+  if(!password) return fail("Saisissez un mot de passe.");
+  if(password.length < 6)
+    return fail("Le mot de passe doit contenir au moins 6 caractères.");
+  if(password !== confirm)
+    return fail("Les deux mots de passe ne correspondent pas, vérifiez la confirmation.");
+  const btn = $("setPasswordBtn");
+  btn.disabled = true;
+  try{
+    const {data, error} = await sb.auth.updateUser({password});
+    if(error){
+      const m = (error.message || "").toLowerCase();
+      if(m.includes("weak") || m.includes("at least"))
+        return fail("Mot de passe trop faible : choisissez-en un plus long ou plus complexe.");
+      if(m.includes("same") || m.includes("different"))
+        return fail("Le nouveau mot de passe doit être différent de l'ancien.");
+      if(m.includes("session") || m.includes("token") || m.includes("expired") || m.includes("jwt"))
+        return fail("Le lien a expiré ou la session n'est plus valide. Demandez un nouveau lien d'invitation ou de récupération, puis réessayez.");
+      return fail("Impossible d'enregistrer le mot de passe : " + error.message);
+    }
+    cleanAuthFragmentFromUrl();
+    let user = data && data.user;
+    if(!user){
+      const {data: sessionData} = await sb.auth.getSession();
+      user = sessionData && sessionData.session && sessionData.session.user;
+    }
+    if(!user){
+      showLogin();
+      $("loginError").textContent = "Mot de passe enregistré. Connectez-vous avec votre email et ce mot de passe.";
+      $("loginError").classList.remove("hidden");
+      return;
+    }
+    await enterApp(user);
+  }catch(e){
+    fail("Erreur : " + (e.message || e));
+  }finally{
+    btn.disabled = false;
+  }
+});
+$("newPasswordConfirm").addEventListener("keydown", (e) => {
+  if(e.key === "Enter") $("setPasswordBtn").click();
+});
+$("backToLoginLink").addEventListener("click", (e) => {
+  e.preventDefault();
+  cleanAuthFragmentFromUrl();
+  showLogin();
+});
+sb.auth.onAuthStateChange((event) => {
+  if(event === "PASSWORD_RECOVERY") showSetPassword();
+});
+$("loginBtn").addEventListener("click", async () => {
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+  $("loginError").classList.add("hidden");
+  const {data, error} = await sb.auth.signInWithPassword({email, password});
+  if(error){
+    $("loginError").textContent = "Connexion impossible : " + error.message;
+    $("loginError").classList.remove("hidden");
+    return;
+  }
+  try{ await enterApp(data.user); }
+  catch(e){
+    $("loginError").textContent = "Erreur : " + (e.message || e);
+    $("loginError").classList.remove("hidden");
+  }
+});
+$("loginPassword").addEventListener("keydown", (e) => {
+  if(e.key === "Enter") $("loginBtn").click();
+});
+$("logoutBtn").addEventListener("click", async () => {
+  await sb.auth.signOut();
+  showLogin();
+});
+document.querySelectorAll("#tabs button").forEach(b =>
+  b.addEventListener("click", () => switchView(b.dataset.view)));
+$("selDate").addEventListener("change", refreshAll);
+$("todayBtn").addEventListener("click", () => { $("selDate").value = todayStr(); refreshAll(); });
+$("refreshBtn").addEventListener("click", refreshAll);
+
+(async function init(){
+  $("selDate").value = todayStr();
+  /* detectSessionInUrl a établi la session depuis le fragment du lien
+     d'invitation / récupération : on demande d'abord le mot de passe. */
+  const {data} = await sb.auth.getSession();
+  const sessionUser = data && data.session && data.session.user;
+  if(isPasswordSetupLink){
+    if(sessionUser){
+      showSetPassword();
+    }else{
+      showSetPassword(authLinkError
+        ? "Ce lien n'est plus valide (" + authLinkError + "). Demandez un nouveau lien d'invitation ou de récupération."
+        : "Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien d'invitation ou de récupération.");
+    }
+    return;
+  }
+  if(sessionUser){
+    try{ await enterApp(sessionUser); return; }
+    catch(e){ /* session invalide : retour connexion */ }
+  }
+  showLogin();
+  if(authLinkError){
+    $("loginError").textContent = "Lien de connexion invalide ou expiré (" + authLinkError + "). Connectez-vous avec votre email et votre mot de passe, ou demandez un nouveau lien.";
+    $("loginError").classList.remove("hidden");
+  }
+})();
+</script>
+</body>
+</html>
